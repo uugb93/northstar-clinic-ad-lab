@@ -1,0 +1,411 @@
+# Northstar Clinic — Active Directory Help Desk Lab
+
+A Windows infrastructure and help desk lab for a fictional outpatient clinic.
+
+| Lab | Status |
+|---|---|
+| [Lab 1: Active Directory Infrastructure and Network Configuration](#lab-1-active-directory-infrastructure-and-network-configuration) | Complete |
+| [Lab 2: Active Directory Administration and Help Desk Operations](#lab-2-active-directory-administration-and-help-desk-operations) | Planned |
+
+## Video Walkthrough
+
+*OBS Studio video walkthrough coming soon.*
+
+The walkthrough will cover the working infrastructure, the configuration decisions, and two troubleshooting cases.
+
+## Lab 1 — Active Directory Infrastructure and Network Configuration
+
+### Project Overview
+
+Northstar Clinic is a fictional outpatient healthcare organization created to simulate a real-world enterprise IT environment.
+
+This project demonstrates my ability to deploy, configure, manage, and troubleshoot Windows Server infrastructure while developing practical IT support and networking skills.
+
+I rebuilt my original 2023 Active Directory lab to strengthen my technical fundamentals while studying for CompTIA A+ and preparing for a career in cloud and network engineering.
+
+### Project Objectives
+
+- Build an isolated virtual enterprise network.
+- Deploy a Windows Server domain controller.
+- Configure centralized identity management.
+- Implement automatic Internet Protocol (IP) address assignment.
+- Configure and verify Domain Name System (DNS) resolution.
+- Join a Windows workstation to an Active Directory domain.
+- Create and authenticate a domain employee account.
+- Diagnose and resolve network configuration issues.
+- Document technical configurations and verification results.
+
+### Technologies Used
+
+- Oracle VirtualBox
+- Windows Server 2025 Standard Evaluation
+- Windows 11 Enterprise Evaluation
+- Active Directory Domain Services (AD DS)
+- Domain Name System (DNS)
+- Dynamic Host Configuration Protocol (DHCP)
+- Internet Protocol version 4 (IPv4)
+- Windows Command Prompt
+- VirtualBox Guest Additions
+- OBS Studio (planned documentation)
+
+### Network Architecture
+
+The environment consists of two virtual machines connected through an isolated VirtualBox internal network.
+
+| Configuration | Value |
+|---|---|
+| Internal network | hq-ad-lab |
+| Network address | 192.168.77.0/24 |
+| Subnet mask | 255.255.255.0 |
+| Active Directory domain | northstar-clinic.test |
+| Short domain name | NORTHSTAR |
+| Domain controller | DC1 |
+| Domain controller IP | 192.168.77.10 |
+| Workstation | Client1 |
+| Workstation IP | 192.168.77.100 (observed DHCP lease) |
+| DHCP address range | 192.168.77.100–192.168.77.150 |
+| DNS server | 192.168.77.10 |
+| Default gateway | None |
+
+The network is intentionally isolated from the internet. Both virtual machines communicate directly within the same subnet without requiring a router.
+
+```mermaid
+flowchart TB
+    subgraph VBox["Oracle VirtualBox"]
+        direction TB
+        subgraph LAN["Isolated internal network: hq-ad-lab"]
+            direction TB
+            NET["192.168.77.0/24 | 255.255.255.0<br/>No default gateway"]
+            DC["DC1 | Windows Server 2025<br/>192.168.77.10 static<br/>Domain controller and DNS server<br/>DHCP pool: 192.168.77.100 to 192.168.77.150"]
+            PC["Client1 | Windows 11 Enterprise<br/>192.168.77.100 observed lease<br/>DNS server: 192.168.77.10"]
+            DC --- NET
+            PC --- NET
+        end
+    end
+    NET -.- DOMAIN["Active Directory domain: northstar-clinic.test<br/>Short domain name: NORTHSTAR"]
+    classDef network fill:#183854,color:#fff,stroke:#183854
+    classDef endpoint fill:#e9f4ff,color:#132c40,stroke:#5d8bab
+    classDef domain fill:#e4f4ed,color:#153a2d,stroke:#4b8b76
+    class NET network
+    class DC,PC endpoint
+    class DOMAIN domain
+```
+
+### Phase 1 — Virtual Environment Setup
+
+Created two virtual machines using Oracle VirtualBox.
+
+#### DC1 — Domain Controller
+
+- Windows Server 2025 Standard Evaluation with Desktop Experience
+- 6 gigabytes (GB) of random access memory (RAM)
+- 2 virtual central processing units (CPUs)
+- 50 GB dynamically allocated virtual disk
+
+#### Client1 — Employee Workstation
+
+- Windows 11 Enterprise Evaluation
+- 6 GB RAM
+- 2 virtual CPUs
+- 64 GB dynamically allocated virtual disk
+
+Network Address Translation (NAT) was temporarily used on DC1 for Windows activation and updates before transitioning to the isolated internal network.
+
+Both virtual machines were connected to the internal network named `hq-ad-lab`.
+
+![VirtualBox Adapter 1 on the hq-ad-lab internal network](evidence/lab-1/dc1-internal-network.png)
+
+### Phase 2 — Static IP Configuration
+
+Renamed the Windows Server computer to `DC1` and manually configured its IPv4 network settings.
+
+- IP address: 192.168.77.10
+- Subnet mask: 255.255.255.0
+- Default gateway: None
+- Preferred DNS server during initial configuration: 192.168.77.10
+
+A static IP address ensures that the domain controller maintains a consistent network address for clients accessing essential network services.
+
+Verified the configuration using:
+
+```cmd
+ipconfig /all
+```
+
+Verified that the DC1 network adapter uses a static address. The DHCP Server role installed later hands out addresses to workstations.
+
+![DC1 static address, subnet mask, preferred DNS and blank gateway](evidence/lab-1/dc1-static-ipv4.png)
+
+### Phase 3 — Active Directory Deployment
+
+Installed Active Directory Domain Services through Windows Server Manager.
+
+Created a new Active Directory forest and promoted DC1 as its first domain controller.
+
+- Forest and domain: northstar-clinic.test
+- Short domain name: NORTHSTAR
+
+Configured a Directory Services Restore Mode (DSRM) password for recovery purposes.
+
+Restarted the server and verified its domain configuration through Server Manager.
+
+Active Directory provides centralized management of user identities, computer accounts, authentication, and access policies.
+
+![Active Directory Domain Services role installation succeeded](evidence/lab-1/ad-ds-installation.png)
+
+![Promotion review showing the new forest and DNS configuration](evidence/lab-1/domain-controller-promotion.png)
+
+![Server Manager shows DC1 in the new domain after restart](evidence/lab-1/dc1-domain-verification.png)
+
+### Phase 4 — DHCP Configuration
+
+Installed and authorized the DHCP server role on DC1.
+
+Created and activated a scope named **Northstar Clinic Workstations**.
+
+| Setting | Configuration |
+|---|---|
+| Starting IP address | 192.168.77.100 |
+| Ending IP address | 192.168.77.150 |
+| Subnet mask | 255.255.255.0 |
+| Lease duration | 8 days |
+| Exclusions | None |
+| Delay | None |
+
+Configured and verified the following DHCP scope options:
+
+| Option | Configuration |
+|---|---|
+| 003 — Router | No router assigned |
+| 006 — DNS Servers | 192.168.77.10 |
+| 015 — DNS Domain Name | northstar-clinic.test |
+
+DHCP automatically supplies workstations with their network configuration, reducing the need for manual IP address assignment.
+
+![DHCP post-install summary confirms server authorization](evidence/lab-1/dhcp-authorization.png)
+
+### Phase 5 — Forward DNS Configuration
+
+Verified the Active Directory DNS zones using DNS Manager.
+
+DNS allows workstations to resolve domain names and locate essential Active Directory services. A Service (SRV) record tells the client which host provides a service.
+
+Tested domain controller discovery from Client1 using:
+
+```cmd
+nslookup -type=SRV _ldap._tcp.dc._msdcs.northstar-clinic.test
+```
+
+The Service (SRV) record successfully identified:
+
+- Domain controller: dc1.northstar-clinic.test
+- IP address: 192.168.77.10
+
+This confirmed that Client1 could discover the domain controller through DNS, despite an initial DNS timeout and unknown-server warning.
+
+![Client1 receives the domain controller service record from DC1](evidence/lab-1/client1-dns-discovery.png)
+
+### Phase 6 — Workstation Domain Join
+
+Configured Client1 to join the Northstar Clinic Active Directory domain.
+
+Entered the domain name:
+
+`northstar-clinic.test`
+
+Used authorized domain administrator credentials to complete the domain join and restarted Client1.
+
+The workstation became part of the centralized Active Directory environment, allowing domain users to authenticate using their organizational accounts.
+
+![Windows welcomes Client1 to the Northstar Clinic domain](evidence/lab-1/client1-domain-join.png)
+
+### Phase 7 — Employee Account Creation and Authentication
+
+Created a fictional Northstar Clinic employee account.
+
+- Employee: Tommy Lee
+- Username: t.lee
+- Domain sign-in: NORTHSTAR\t.lee
+
+Successfully signed into Client1 using the employee's domain credentials.
+
+This demonstrated that the workstation could authenticate a domain user through the Active Directory infrastructure.
+
+![Active Directory employee account setup for fictional user Tommy Lee](evidence/lab-1/employee-account.png)
+
+![Client1 whoami output confirms the employee domain session](evidence/lab-1/employee-sign-in.png)
+
+### Phase 8 — VirtualBox Guest Additions
+
+Installed VirtualBox Guest Additions on Client1 and restarted the workstation.
+
+Enabled host-to-guest clipboard sharing to simplify command entry and lab documentation.
+
+Verified that commands could be copied from the physical host computer into Client1.
+
+### Troubleshooting Exercise 1 — Incorrect Default Gateway
+
+#### Problem
+
+Client1 initially received 192.168.77.10 as its default gateway.
+
+DC1 was not configured as a router, and the isolated network did not require a default gateway.
+
+![Initial client lease showing DC1 incorrectly assigned as the gateway](evidence/lab-1/client1-gateway-before.png)
+
+#### Investigation
+
+Used `ipconfig /all` to inspect Client1's network configuration.
+
+I checked the DHCP scope options on DC1 and found its address listed under option 003 (Router). That was why Client1 received it as the default gateway.
+
+#### Resolution
+
+Removed the incorrect router assignment and renewed Client1's DHCP lease.
+
+#### Verification
+
+Confirmed that:
+
+- Client1 retained a valid DHCP address.
+- The default gateway was blank.
+- DC1 remained the DHCP server.
+- DC1 remained the DNS server.
+- Both virtual machines could communicate within the same subnet.
+
+![Renewed client lease showing a blank gateway and DC1 as DHCP and DNS server](evidence/lab-1/client1-gateway-after.png)
+
+### Troubleshooting Exercise 2 — Reverse DNS Resolution Failure
+
+#### Problem
+
+While signed into Client1 as a domain employee, I tested DNS resolution using:
+
+```cmd
+nslookup northstar-clinic.test
+```
+
+The domain resolved to 192.168.77.10, but the command displayed a DNS timeout and identified the DNS server as Unknown.
+
+A reverse lookup using:
+
+```cmd
+nslookup 192.168.77.10
+```
+
+also timed out.
+
+#### Investigation
+
+Opened DNS Manager on DC1 and inspected the Reverse Lookup Zones folder.
+
+Identified that no reverse lookup zone had been configured for the lab subnet.
+
+![DNS Manager on DC1 showing no reverse lookup zone before the fix](evidence/lab-1/reverse-lookup-before.png)
+
+Forward DNS resolution was functioning, but reverse DNS resolution was not.
+
+#### Resolution
+
+On DC1, I opened Server Manager, selected Tools > DNS, then right-clicked Reverse Lookup Zones and chose New Zone. I created an Active Directory-integrated IPv4 primary reverse lookup zone for the lab subnet.
+
+- Network ID: 192.168.77
+- Zone name: 77.168.192.in-addr.arpa
+- Dynamic updates: Secure only
+
+Created a Pointer (PTR) record with the following configuration:
+
+| Setting | Value |
+|---|---|
+| Host IP address | 192.168.77.10 |
+| Hostname | dc1.northstar-clinic.test |
+| Reverse record name | 10.77.168.192.in-addr.arpa |
+
+A PTR record maps an IP address back to its hostname, allowing administrators to identify devices during network troubleshooting.
+
+![DNS Manager shows the Active Directory-integrated reverse lookup zone is running](evidence/lab-1/reverse-lookup-zone.png)
+
+#### Verification
+
+Returned to Client1 and repeated the reverse DNS lookup.
+
+Command:
+
+```cmd
+nslookup 192.168.77.10
+```
+
+Successful output recorded in the lab notes:
+
+```
+Server:  dc1.northstar-clinic.test
+Address: 192.168.77.10
+
+Name:    dc1.northstar-clinic.test
+Address: 192.168.77.10
+```
+
+The reverse lookup succeeded without the previous timeout or Unknown Server warning.
+
+Repeated the forward DNS lookup to verify continued functionality. The client-side retest is documented in the lab notes.
+
+### Technical Skills Demonstrated
+
+- Windows Server installation and configuration
+- Virtual machine deployment
+- Network isolation
+- IPv4 addressing and subnetting
+- Static and dynamic IP configuration
+- Active Directory forest and domain deployment
+- Domain controller administration
+- DHCP scope configuration
+- DNS forward and reverse lookup
+- DNS service and pointer records
+- Windows workstation domain joining
+- Domain user authentication
+- Command-line network troubleshooting
+- Technical documentation
+- Problem identification and resolution verification
+
+### Key Lessons Learned
+
+- Domain controllers require consistent network addressing.
+- DHCP simplifies centralized workstation network configuration.
+- Active Directory relies on DNS for locating domain services.
+- Devices on the same subnet can communicate without a default gateway.
+- Forward DNS maps hostnames to IP addresses.
+- Reverse DNS maps IP addresses to hostnames.
+- Authentication verifies identity, while authorization determines access.
+- Troubleshooting requires identifying the problem, investigating its cause, implementing a solution, and verifying the result.
+
+### Project Status
+
+**Lab 1 — Infrastructure and Network Configuration: Technical implementation completed.**
+
+Portfolio documentation and video recording are in progress.
+
+## Lab 2 — Active Directory Administration and Help Desk Operations
+
+The second lab will build upon the existing infrastructure and simulate everyday enterprise IT support responsibilities.
+
+Planned exercises:
+
+- Organizational units
+- Employee account administration
+- Password resets
+- Account unlocking
+- Security groups
+- Shared folder permissions
+- Group Policy
+- Employee onboarding
+- Help desk ticket documentation
+
+Planned troubleshooting tickets:
+
+1. Employee account lockout.
+2. Unauthorized or missing shared folder access.
+3. Workstation domain join failure caused by incorrect DNS configuration.
+
+Each ticket will include the reported issue, investigation, findings, resolution, and verification.
+
+These exercises have not yet been completed.
