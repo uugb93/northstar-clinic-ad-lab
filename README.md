@@ -416,6 +416,8 @@ I keep the help desk tickets together in this README so readers can scan the sce
 | [Ticket #6: DNS Mismatch](#ticket-6-dns-mismatch) | Complete |
 | [Ticket #7: VPN split tunneling](#ticket-7-vpn-split-tunneling) | Planned |
 | [Ticket #8: VLAN misconfiguration](#ticket-8-vlan-misconfiguration) | Planned |
+| [Ticket #9: New employee onboarding](#ticket-9-new-employee-onboarding) | Planned |
+| [Ticket #10: Group Policy setting not applying](#ticket-10-group-policy-setting-not-applying) | Planned |
 
 ### Ticket 1: Account lockout and password reset
 
@@ -509,3 +511,11 @@ Repeating `nslookup northstar-clinic.test` showed that Client1 queried DC1 at 19
 ### Ticket 8: VLAN misconfiguration
 
 **Planned.** Investigate why a new device lands on the wrong subnet and cannot access the internet after a virtual local area network (VLAN) configuration error.
+
+### Ticket 9: New employee onboarding
+
+**Planned.** Create an Active Directory account for a new employee, assign the required group memberships, and verify workstation sign-in and access to shared resources.
+
+### Ticket 10: Group Policy setting not applying
+
+**Planned.** Investigate why an expected Group Policy setting is missing on a workstation, correct the issue, and verify that the setting applies.

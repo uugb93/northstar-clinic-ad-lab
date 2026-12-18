@@ -10,5 +10,7 @@
 | [Ticket #6: DNS Mismatch](README.md#ticket-6-dns-mismatch) | Complete |
 | [Ticket #7: VPN split tunneling](README.md#ticket-7-vpn-split-tunneling) | Planned |
 | [Ticket #8: VLAN misconfiguration](README.md#ticket-8-vlan-misconfiguration) | Planned |
+| [Ticket #9: New employee onboarding](README.md#ticket-9-new-employee-onboarding) | Planned |
+| [Ticket #10: Group Policy setting not applying](README.md#ticket-10-group-policy-setting-not-applying) | Planned |
 
 [Back to Lab 2](README.md#lab-2-active-directory-administration-and-help-desk-operations)
