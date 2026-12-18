@@ -497,6 +497,10 @@ Repeating `nslookup northstar-clinic.test` showed that Client1 queried DC1 at 19
 
 ![Successful DNS retest on Client1 through DC1 after clearing the resolver cache](evidence/lab-2/ticket-06/05-successful-dns-retest.png)
 
+#### Escalation criteria
+
+Escalate to the DNS administrator if name resolution still fails after restoring the correct DNS settings and retesting, or if multiple workstations report the same failure.
+
 #### Lessons learned
 
 - Successful IP connectivity narrows the investigation. Check the configured DNS server when hostname resolution still fails.
