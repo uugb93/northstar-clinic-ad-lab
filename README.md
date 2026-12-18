@@ -5,7 +5,7 @@ A Windows infrastructure and help desk lab for a fictional outpatient clinic.
 | Lab | Status |
 |---|---|
 | [Lab 1: Active Directory Infrastructure and Network Configuration](#lab-1-active-directory-infrastructure-and-network-configuration) | Complete |
-| [Lab 2: Active Directory Administration and Help Desk Operations](#lab-2-active-directory-administration-and-help-desk-operations) | In progress |
+| [Lab 2: Active Directory Administration and Help Desk Operations](#ticket-index) | In progress |
 
 ## Video Walkthrough
 
