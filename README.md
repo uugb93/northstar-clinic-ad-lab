@@ -386,9 +386,9 @@ Portfolio documentation and video recording are in progress.
 
 ## Lab 2 — Active Directory Administration and Help Desk Operations
 
-Lab 2 uses the existing infrastructure to practice Active Directory administration and help desk operations. Ticket 6 is complete. The administration exercises and the other listed tickets are planned.
+Lab 2 uses the existing infrastructure to practice Active Directory administration and help desk operations.
 
-Planned exercises:
+### Planned and completed exercises
 
 - Organizational units
 - Employee account administration
@@ -401,6 +401,8 @@ Planned exercises:
 - Help desk ticket documentation
 
 ### Ticket index
+
+I keep the help desk tickets together in this README so readers can scan the scenarios, see their status, and jump straight to the one they want.
 
 [Open the standalone ticket index](TICKET-INDEX.md).
 
