@@ -5,7 +5,7 @@ A Windows infrastructure and help desk lab for a fictional outpatient clinic.
 | Lab | Status |
 |---|---|
 | [Lab 1: Active Directory Infrastructure and Network Configuration](#lab-1-active-directory-infrastructure-and-network-configuration) | Complete |
-| [Lab 2: Active Directory Administration and Help Desk Operations](#lab-2-active-directory-administration-and-help-desk-operations) | Planned |
+| [Lab 2: Active Directory Administration and Help Desk Operations](#lab-2-active-directory-administration-and-help-desk-operations) | In progress |
 
 ## Video Walkthrough
 
@@ -386,7 +386,7 @@ Portfolio documentation and video recording are in progress.
 
 ## Lab 2 — Active Directory Administration and Help Desk Operations
 
-The second lab will build upon the existing infrastructure and simulate everyday enterprise IT support responsibilities.
+Lab 2 uses the existing infrastructure to practice Active Directory administration and help desk operations. Ticket 6 is complete. The administration exercises and the other listed tickets are planned.
 
 Planned exercises:
 
@@ -400,12 +400,110 @@ Planned exercises:
 - Employee onboarding
 - Help desk ticket documentation
 
-Planned troubleshooting tickets:
+### Ticket index
 
-1. Employee account lockout.
-2. Unauthorized or missing shared folder access.
-3. Workstation domain join failure caused by incorrect DNS configuration.
+[Open the standalone ticket index](TICKET-INDEX.md).
 
-Each ticket will include the reported issue, investigation, findings, resolution, and verification.
+| Ticket | Status |
+|---|---|
+| [Ticket #1: Account lockout and password reset](#ticket-1-account-lockout-and-password-reset) | Planned |
+| [Ticket #2: Shared folder access and permissions](#ticket-2-shared-folder-access-and-permissions) | Planned |
+| [Ticket #3: Domain join failure caused by DNS](#ticket-3-domain-join-failure-caused-by-dns) | Planned |
+| [Ticket #4: DHCP server outage](#ticket-4-dhcp-server-outage) | Planned |
+| [Ticket #5: DHCP scope exhaustion](#ticket-5-dhcp-scope-exhaustion) | Planned |
+| [Ticket #6: DNS Mismatch](#ticket-6-dns-mismatch) | Complete |
+| [Ticket #7: VPN split tunneling](#ticket-7-vpn-split-tunneling) | Planned |
+| [Ticket #8: VLAN misconfiguration](#ticket-8-vlan-misconfiguration) | Planned |
 
-These exercises have not yet been completed.
+### Ticket 1: Account lockout and password reset
+
+**Planned.** Investigate an employee account lockout, reset the password, and verify sign-in.
+
+### Ticket 2: Shared folder access and permissions
+
+**Planned.** Diagnose a shared folder access issue and verify the resulting permissions.
+
+### Ticket 3: Domain join failure caused by DNS
+
+**Planned.** Investigate a workstation domain join failure caused by incorrect Domain Name System (DNS) resolution.
+
+### Ticket 4: DHCP server outage
+
+**Planned.** Investigate why a workstation assigns itself a 169.254.x.x Automatic Private IP Addressing (APIPA) address when the Dynamic Host Configuration Protocol (DHCP) server is unavailable.
+
+### Ticket 5: DHCP scope exhaustion
+
+**Planned.** Investigate why a workstation assigns itself a 169.254.x.x APIPA address when the DHCP scope has no available leases.
+
+### Ticket 6: DNS Mismatch
+
+**Status:** Complete. **Root cause:** A manual client-side Domain Name System (DNS) override.
+
+#### Reported issue
+
+In this simulated help desk ticket, one employee could not reach an internal resource by hostname while coworkers could. I reproduced the symptom on Client1 in my personal Active Directory home lab. The command-line test used the internal domain name, northstar-clinic.test.
+
+#### Environment
+
+| Component | Configuration |
+|---|---|
+| Virtualization | Oracle VirtualBox internal network hq-ad-lab |
+| Domain controller | DC1 at 192.168.77.10 |
+| Workstation | Client1 at 192.168.77.100 |
+| Domain | northstar-clinic.test |
+| Subnet mask | 255.255.255.0 |
+| Network services | DNS and Dynamic Host Configuration Protocol (DHCP) on DC1 |
+| Default gateway | None |
+
+#### 1. Establish a baseline
+
+On Client1, I ran `ipconfig /all` and confirmed that DC1 supplied the workstation lease and DNS server setting. `ping 192.168.77.10` received four replies, and `nslookup northstar-clinic.test` returned 192.168.77.10.
+
+I also ran `nslookup 192.168.77.10` to check reverse resolution, inspected cached entries and their time to live (TTL) with `ipconfig /displaydns`, and cleared the local cache with `ipconfig /flushdns`. These baseline steps are recorded in my lab notes. The available baseline screenshots show the lease, ping, and forward lookup.
+
+![Client1 baseline showing DC1 as the DNS server, successful ping replies, and forward lookup results](evidence/lab-2/ticket-06/01-baseline.png)
+
+#### 2. Simulate the incident
+
+I opened **Network Connections** with `ncpa.cpl` and opened **Ethernet Properties**, then **Internet Protocol version 4 (IPv4) Properties**. I set **Preferred DNS server** to 192.168.77.250 while leaving **Obtain an IP address automatically** enabled. This changed the resolver while keeping the client on the same subnet with its existing lease.
+
+![Client1 retains automatic IP addressing with a manual DNS override of 192.168.77.250](evidence/lab-2/ticket-06/02-manual-dns-override.png)
+
+#### 3. Diagnose the failure
+
+| Check on Client1 | Observed result |
+|---|---|
+| `ipconfig /all` | The client retained 192.168.77.100 and listed 192.168.77.250 for DNS. |
+| `ping 192.168.77.10` | DC1 replied to four of four packets with zero packet loss. |
+| `nslookup northstar-clinic.test` | Queries to 192.168.77.250 timed out. |
+
+The ping used DC1's Internet Protocol (IP) address directly, so it bypassed DNS. The replies showed that Client1 could reach DC1 over the isolated network. The failed lookup went to a different address, which matched the manual setting in the adapter. Together, those observations isolated the fault to Client1's DNS configuration.
+
+![DC1 replies by IP while the DNS query sent to 192.168.77.250 times out](evidence/lab-2/ticket-06/03-ping-success-dns-timeout.png)
+
+#### 4. Restore the DHCP-provided DNS settings
+
+I returned to **Ethernet IPv4 Properties**, selected **Obtain DNS server address automatically**, and applied the change. I ran `ipconfig /flushdns` to clear the Windows resolver cache before retesting.
+
+![Client1 IPv4 properties with automatic DNS selected](evidence/lab-2/ticket-06/04-automatic-dns-restored.png)
+
+#### 5. Verify the resolution
+
+Repeating `nslookup northstar-clinic.test` showed that Client1 queried DC1 at 192.168.77.10 and got 192.168.77.10 back for the domain name. This verified that internal name resolution worked again. The captured retest verifies DNS at the command line. The supplied evidence does not show a separate application or file-share test.
+
+![Successful DNS retest on Client1 through DC1 after clearing the resolver cache](evidence/lab-2/ticket-06/05-successful-dns-retest.png)
+
+#### Lessons learned
+
+- Successful IP connectivity narrows the investigation. Check the configured DNS server when hostname resolution still fails.
+- A manual DNS setting can override DHCP-provided DNS even while the workstation continues to receive an IP address automatically.
+- A DNS address record (A) maps a name to an IPv4 address. A Pointer (PTR) record supports the reverse lookup. The TTL limits how long a cached answer can be reused.
+- Clearing the resolver cache removes cached answers. Restoring the correct DNS server fixed the configuration.
+
+### Ticket 7: VPN split tunneling
+
+**Planned.** Investigate why a remote employee loses access to local printers after connecting to a virtual private network (VPN).
+
+### Ticket 8: VLAN misconfiguration
+
+**Planned.** Investigate why a new device lands on the wrong subnet and cannot access the internet after a virtual local area network (VLAN) configuration error.
