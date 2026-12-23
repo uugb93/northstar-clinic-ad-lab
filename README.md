@@ -408,7 +408,7 @@ I keep the help desk tickets together in this README so readers can scan the sce
 
 | Ticket | Status |
 |---|---|
-| [Ticket #1: Account lockout and password reset](#ticket-1-account-lockout-and-password-reset) | Planned |
+| [Ticket #1: Account lockout and password reset](#ticket-1-account-lockout-and-password-reset) | Complete |
 | [Ticket #2: Shared folder access and permissions](#ticket-2-shared-folder-access-and-permissions) | Planned |
 | [Ticket #3: Domain join failure caused by DNS](#ticket-3-domain-join-failure-caused-by-dns) | Planned |
 | [Ticket #4: DHCP server outage](#ticket-4-dhcp-server-outage) | Planned |
@@ -421,7 +421,53 @@ I keep the help desk tickets together in this README so readers can scan the sce
 
 ### Ticket 1: Account lockout and password reset
 
-**Planned.** Investigate an employee account lockout, reset the password, and verify sign-in.
+**Status:** Complete (December 22, 2026). **Root cause:** Repeated incorrect passwords reached the lab domain's account lockout threshold.
+
+#### Reported issue
+
+A fictional employee, Tommy Lee (`t.lee`), could not sign in to Client1 after several unsuccessful attempts. The lab used Oracle VirtualBox, DC1 (Windows Server 2025, `192.168.77.10`), and Client1 (Windows 11 Enterprise, `192.168.77.100`) on the isolated `northstar-clinic.test` domain.
+
+#### 1. Prepare the lab
+
+I ran `net accounts /domain` on DC1 and found that the lockout threshold was set to **Never**. In Group Policy Management, I edited **Default Domain Policy → Computer Configuration → Policies → Windows Settings → Security Settings → Account Policies → Account Lockout Policy**. I set the threshold to three invalid attempts, the duration to 10 minutes, and the counter reset window to 10 minutes. The policy also displayed administrator account lockout as enabled. These values were chosen for the isolated lab.
+
+![Lab domain policy showing the three-attempt threshold and 10-minute settings](evidence/lab-2/ticket-01/01-account-lockout-policy.png)
+
+#### 2. Reproduce and diagnose the lockout
+
+I signed out on Client1 and entered an incorrect password three times. Windows reported that the account was locked. In a real support ticket, I would capture that exact error and verify the requester's identity according to policy before changing their account.
+
+![Client1 displays the account lockout error](evidence/lab-2/ticket-01/02-client-account-locked.png)
+
+On DC1, I opened the user's **Account** tab in Active Directory Users and Computers. The domain controller confirmed the lockout, which matched the workstation error and the configured threshold.
+
+![Active Directory confirms the test account is locked](evidence/lab-2/ticket-01/03-active-directory-lockout-confirmed.png)
+
+#### 3. Unlock the account and verify access
+
+I selected **Unlock account**, applied the change, and verified that the employee could sign in on Client1 with the existing password.
+
+#### 4. Practice a password reset
+
+As a separate recovery exercise, I used **Reset Password** in Active Directory Users and Computers. I set a temporary password and selected **User must change password at next logon**. The reset dialog also showed the account was unlocked.
+
+![Reset dialog showing unlocked status and the next-logon change requirement](evidence/lab-2/ticket-01/04-account-unlocked-reset-dialog.png)
+
+![Active Directory confirms the administrative password reset](evidence/lab-2/ticket-01/05-admin-password-reset-confirmed.png)
+
+At the next sign-in, Client1 required a password change. During testing, a proposed password was rejected by policy and the account locked again. I repeated the recovery and completed the change with a password that met the lab policy.
+
+![Client1 requires a password change before sign-in](evidence/lab-2/ticket-01/06-password-change-required.png)
+
+![Client1 confirms the password change](evidence/lab-2/ticket-01/07-client-password-change-confirmed.png)
+
+#### 5. Verify and close
+
+After signing in, I ran `whoami` and `hostname` in PowerShell. The outputs confirmed the `northstar\t.lee` session on `Client1`. The ticket evidence records the outcome without exposing passwords.
+
+![PowerShell confirms the domain account and Client1 hostname after sign-in](evidence/lab-2/ticket-01/08-successful-domain-login.png)
+
+If the account locked again after a successful retest, I would check for stale saved credentials and escalate with the timestamps, affected account, and verification results if the source remained unclear.
 
 ### Ticket 2: Shared folder access and permissions
 

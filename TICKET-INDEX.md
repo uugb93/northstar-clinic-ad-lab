@@ -2,7 +2,7 @@
 
 | Ticket | Status |
 |---|---|
-| [Ticket #1: Account lockout and password reset](README.md#ticket-1-account-lockout-and-password-reset) | Planned |
+| [Ticket #1: Account lockout and password reset](README.md#ticket-1-account-lockout-and-password-reset) | Complete |
 | [Ticket #2: Shared folder access and permissions](README.md#ticket-2-shared-folder-access-and-permissions) | Planned |
 | [Ticket #3: Domain join failure caused by DNS](README.md#ticket-3-domain-join-failure-caused-by-dns) | Planned |
 | [Ticket #4: DHCP server outage](README.md#ticket-4-dhcp-server-outage) | Planned |
