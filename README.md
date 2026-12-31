@@ -409,7 +409,7 @@ I keep the help desk tickets together in this README so readers can scan the sce
 | Ticket | Status |
 |---|---|
 | [Ticket #1: Account lockout and password reset](#ticket-1-account-lockout-and-password-reset) | Complete |
-| [Ticket #2: Shared folder access and permissions](#ticket-2-shared-folder-access-and-permissions) | Planned |
+| [Ticket #2: Shared folder access and permissions](#ticket-2-shared-folder-access-and-permissions) | Complete |
 | [Ticket #3: Domain join failure caused by DNS](#ticket-3-domain-join-failure-caused-by-dns) | Planned |
 | [Ticket #4: DHCP server outage](#ticket-4-dhcp-server-outage) | Planned |
 | [Ticket #5: DHCP scope exhaustion](#ticket-5-dhcp-scope-exhaustion) | Planned |
@@ -421,7 +421,7 @@ I keep the help desk tickets together in this README so readers can scan the sce
 
 ### Ticket 1: Account lockout and password reset
 
-**Status:** Complete (December 22, 2026). **Root cause:** Repeated incorrect passwords reached the lab domain's account lockout threshold.
+**Status:** Complete. **Root cause:** Repeated incorrect passwords reached the lab domain's account lockout threshold.
 
 #### Reported issue
 
@@ -471,7 +471,96 @@ If the account locked again after a successful retest, I would check for stale s
 
 ### Ticket 2: Shared folder access and permissions
 
-**Planned.** Diagnose a shared folder access issue and verify the resulting permissions.
+**Status:** Complete. **Root cause:** The affected user lacked the group-based permissions required to access the share.
+
+#### Reported issue
+
+In the simulated Northstar Clinic help desk lab, Tommy Lee (`t.lee`) could sign in and reach the file server but reported that he could not open the Human Resources (HR) share.
+
+#### Environment
+
+| Component | Lab configuration |
+| --- | --- |
+| Domain controller | DC1, Windows Server |
+| Workstation | Client1, Windows 11 |
+| Active Directory domain | `northstar-clinic.test` |
+| Security group | `HR_Shared` |
+| Server Message Block (SMB) share | `\\DC1\HR_Shared` |
+| Local folder on DC1 | `C:\HR_Shared` |
+| Test accounts | Tommy Lee (`t.lee`), authorized group member; Wendy Ortiz (`w.ortiz`), non-member |
+
+#### 1. Grant access through the security group
+
+I created the `HR_Shared` security group in Active Directory Users and Computers and added Tommy Lee to it. On DC1, I granted the group New Technology File System (NTFS) **Modify** permission on the folder and configured the SMB share. The captured share permissions show **Read** and **Change** for `Everyone`. The NTFS permissions determine which users can actually open or modify files within that share.
+
+![HR_Shared Members tab lists Tommy Lee](evidence/lab-2/ticket-02/01-hr-group-membership.png)
+
+*The Members tab confirms that Tommy Lee belongs to the HR security group.*
+
+![NTFS security dialog shows Modify allowed for HR_Shared](evidence/lab-2/ticket-02/02-ntfs-modify-permission.png)
+
+*The folder grants Modify to the HR_Shared group.*
+
+![SMB share dialog shows Read and Change allowed for Everyone](evidence/lab-2/ticket-02/03-smb-share-permissions.png)
+
+*The SMB share allows Read and Change. Folder-level restrictions are enforced through NTFS.*
+
+#### 2. Verify initial access from Client1
+
+I signed out and signed back in as Tommy to refresh his Windows security token with the new group membership. I opened the share and created the first test file.
+
+![Client1 File Explorer shows Tommy.Test inside HR_Shared](evidence/lab-2/ticket-02/04-initial-file-creation.png)
+
+*The first test file demonstrates write access before the NTFS cleanup.*
+
+#### 3. Remove broad NTFS permissions and retest
+
+Advanced Security Settings showed two inherited `Users` entries. I disabled inheritance, converted inherited entries to explicit permissions, and removed both `Users` entries. The resulting list retained the required Administrators, SYSTEM, and CREATOR OWNER entries alongside the HR group’s Modify grant. I reopened the share as Tommy and created a second test file.
+
+![Advanced Security Settings shows two Users entries inherited from C drive](evidence/lab-2/ticket-02/05-ntfs-before-cleanup.png)
+
+*Before cleanup, two broad Users entries were inherited from the parent.*
+
+![Advanced Security Settings shows explicit entries and no Users entries](evidence/lab-2/ticket-02/06-ntfs-after-cleanup.png)
+
+*After cleanup, inheritance is disabled and HR_Shared retains Modify.*
+
+![Client1 File Explorer shows Tommy.Test and Tommy.Test2 inside HR_Shared](evidence/lab-2/ticket-02/07-file-creation-after-cleanup.png)
+
+*The second test file verifies that Tommy retained write access after cleanup.*
+
+#### 4. Verify access is denied for a non-member
+
+I created Wendy Ortiz as a separate domain user outside `HR_Shared`. On Client1, I signed in as Wendy and used `whoami` to confirm the domain session. I browsed DC1 in File Explorer, then attempted to open the share. Windows reported that the account lacked permission.
+
+![Client1 whoami returns northstar backslash w.ortiz](evidence/lab-2/ticket-02/08-wendy-domain-session.png)
+
+*The command output identifies the account used for the negative test.*
+
+![File Explorer on Client1 shows a permissions error for the HR_Shared network path](evidence/lab-2/ticket-02/09-unauthorized-access-denied.png)
+
+*Wendy could browse DC1 but received a permission error when opening the share.*
+
+#### Verification
+
+| Test | Result |
+| --- | --- |
+| Tommy opened the share and created a file before cleanup | Passed |
+| Tommy opened the share and created a second file after cleanup | Passed |
+| Wendy reached DC1 but was denied access to the share | Passed |
+
+The screenshots cover the permission changes and the positive and negative tests. Tommy’s original access denial is part of the reported scenario and was not captured. The screenshots also do not show a post-creation group membership check for Wendy.
+
+#### Escalation criteria
+
+Escalate if the requested access scope or approval is unclear, access still fails after checking group membership and permissions, or the fix requires changes beyond help desk authority.
+
+#### Skills demonstrated
+
+- Active Directory user and security group management
+- SMB sharing and NTFS permissions, including inheritance and explicit entries
+- Group-based access control and least privilege
+- Positive and negative access testing and help desk documentation
 
 ### Ticket 3: Domain join failure caused by DNS
 
