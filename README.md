@@ -471,11 +471,11 @@ If the account locked again after a successful retest, I would check for stale s
 
 ### Ticket 2: Shared folder access and permissions
 
-**Status:** Complete. **Root cause:** The affected user lacked the group-based permissions required to access the share.
+**Status:** Complete.
 
-#### Reported issue
+#### Access-hardening objective
 
-In the simulated Northstar Clinic help desk lab, Tommy Lee (`t.lee`) could sign in and reach the file server but reported that he could not open the Human Resources (HR) share.
+In the simulated Northstar Clinic help desk lab, the Human Resources (HR) folder inherited two broad `Users` permission entries. I removed those entries and used `HR_Shared` to control employee access. The goal was to preserve Tommy Lee’s write access and verify that a domain user outside the group could not open the folder.
 
 #### Environment
 
@@ -489,7 +489,7 @@ In the simulated Northstar Clinic help desk lab, Tommy Lee (`t.lee`) could sign 
 | Local folder on DC1 | `C:\HR_Shared` |
 | Test accounts | Tommy Lee (`t.lee`), authorized group member; Wendy Ortiz (`w.ortiz`), non-member |
 
-#### 1. Grant access through the security group
+#### 1. Configure group-based access
 
 I created the `HR_Shared` security group in Active Directory Users and Computers and added Tommy Lee to it. On DC1, I granted the group New Technology File System (NTFS) **Modify** permission on the folder and configured the SMB share. The captured share permissions show **Read** and **Change** for `Everyone`. The NTFS permissions determine which users can actually open or modify files within that share.
 
@@ -505,7 +505,7 @@ I created the `HR_Shared` security group in Active Directory Users and Computers
 
 *The SMB share allows Read and Change. Folder-level restrictions are enforced through NTFS.*
 
-#### 2. Verify initial access from Client1
+#### 2. Confirm Tommy’s access before hardening
 
 I signed out and signed back in as Tommy to refresh his Windows security token with the new group membership. I opened the share and created the first test file.
 
@@ -513,7 +513,7 @@ I signed out and signed back in as Tommy to refresh his Windows security token w
 
 *The first test file demonstrates write access before the NTFS cleanup.*
 
-#### 3. Remove broad NTFS permissions and retest
+#### 3. Harden NTFS permissions and retest Tommy’s access
 
 Advanced Security Settings showed two inherited `Users` entries. I disabled inheritance, converted inherited entries to explicit permissions, and removed both `Users` entries. The resulting list retained the required Administrators, SYSTEM, and CREATOR OWNER entries alongside the HR group’s Modify grant. I reopened the share as Tommy and created a second test file.
 
@@ -553,7 +553,7 @@ I created Wendy Ortiz as a separate domain user outside `HR_Shared`. On Client1,
 | Tommy opened the share and created a second file after cleanup | Passed |
 | Wendy reached DC1 but was denied access to the share | Passed |
 
-The screenshots cover the permission changes and the positive and negative tests. Tommy’s original access denial is part of the reported scenario and was not captured.
+Tommy could open the share and create files before and after hardening. Wendy could browse DC1, but Windows denied her access to the HR folder.
 
 #### Escalation criteria
 
