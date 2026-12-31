@@ -541,6 +541,10 @@ I created Wendy Ortiz as a separate domain user outside `HR_Shared`. On Client1,
 
 *Wendy could browse DC1 but received a permission error when opening the share.*
 
+![Wendy Ortiz Member Of tab lists Domain Users only](evidence/lab-2/ticket-02/10-wendy-group-membership.png)
+
+*The follow-up check on DC1 shows Domain Users as Wendy's only listed membership. HR_Shared is absent.*
+
 #### Verification
 
 | Test | Result |
@@ -549,7 +553,7 @@ I created Wendy Ortiz as a separate domain user outside `HR_Shared`. On Client1,
 | Tommy opened the share and created a second file after cleanup | Passed |
 | Wendy reached DC1 but was denied access to the share | Passed |
 
-The screenshots cover the permission changes and the positive and negative tests. Tommy’s original access denial is part of the reported scenario and was not captured. The screenshots also do not show a post-creation group membership check for Wendy.
+The screenshots cover the permission changes and the positive and negative tests. Tommy’s original access denial is part of the reported scenario and was not captured.
 
 #### Escalation criteria
 
